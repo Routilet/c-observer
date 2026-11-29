@@ -3,6 +3,7 @@ import gdb
 import json
 import os
 import ntpath
+from contextlib import contextmanager
 
 _opts = {}
 _visible = set()
@@ -27,16 +28,60 @@ def _path_key(path):
     return normalized
 
 
-def _path(path):
+@contextmanager
+def _host_charset(charset):
+    # GDB's Python API uses host-charset, not Python's default encoding.
+    # Scope overrides to debugger metadata reads; leave native MI filenames
+    # and the inferior's target character set alone.
+    saved = gdb.parameter("host-charset")
+    gdb.execute("set host-charset " + charset)
+    try:
+        yield
+    finally:
+        gdb.execute("set host-charset " + saved)
+
+
+def _host_read(read):
+    original = gdb.host_charset()
+    try:
+        return read(), original
+    except UnicodeDecodeError:
+        # DWARF produced by GCC can contain UTF-8 even on a GBK host.
+        # A one-byte bridge also handles mixed UTF-8/ANSI metadata without
+        # dropping bytes. A read is safe to retry; never retry execution.
+        if os.name != "nt":
+            raise
+        with _host_charset("ISO-8859-1"):
+            return read(), "ISO-8859-1"
+
+
+def _text_candidates(text, charset):
+    if not text or text.isascii():
+        return [text]
+    candidates = [text]
+    if os.name == "nt":
+        try:
+            raw = text.encode(charset)
+        except (UnicodeError, LookupError):
+            return candidates
+        for codec in ("utf-8", "mbcs"):
+            try:
+                candidate = raw.decode(codec)
+                if candidate not in candidates:
+                    candidates.append(candidate)
+            except (UnicodeError, LookupError):
+                pass
+        if charset.lower() in ("iso-8859-1", "latin-1"):
+            # The fallback is a byte bridge, not necessarily actual Latin-1.
+            return candidates[1:] + candidates[:1]
+    return candidates
+
+
+def _path(path, charset=None):
     if not path:
         return ""
-    paths = [path]
-    if os.name == "nt" and not path.isascii():
-        # Some GCC builds write UTF-8 DWARF names which GDB decodes as ANSI.
-        try:
-            paths.append(path.encode("mbcs").decode("utf-8"))
-        except UnicodeError:
-            pass
+    paths = _text_candidates(path, charset or gdb.host_charset())
+    # Match full normalized paths only, never an arbitrary basename.
     for candidate in paths:
         key = _path_key(candidate)
         mapped = _source_map.get(key)
@@ -44,7 +89,22 @@ def _path(path):
             return _visible_paths.get(mapped, "")
         if key in _visible_paths:
             return _visible_paths[key]
-    return _absolute_path(path)
+    return _absolute_path(paths[0])
+
+
+def _symtab_path(symtab):
+    if symtab is None:
+        return "", ""
+    raw, charset = _host_read(symtab.fullname)
+    candidates = _text_candidates(raw, charset)
+    path = _path(raw, charset)
+    # Report the corresponding decoded spelling, retaining source-map
+    # provenance for the original generated location.
+    for candidate in candidates:
+        key = _path_key(candidate)
+        if key in _source_map or key in _visible_paths:
+            return path, candidate
+    return path, candidates[0]
 
 
 def _visible_function_breakpoints():
@@ -52,17 +112,17 @@ def _visible_function_breakpoints():
     # table through MI so the result is independent of console formatting.
     if not hasattr(gdb, "execute_mi"):
         return
-    result = gdb.execute_mi("-symbol-info-functions", "--max-results", "256")
+    result, charset = _host_read(lambda: gdb.execute_mi(
+        "-symbol-info-functions", "--max-results", "256"))
     names = {"main"}
     for file in result.get("symbols", {}).get("debug", []):
-        if _path(file.get("fullname") or file.get("filename")) not in _visible:
+        if _path(file.get("fullname") or file.get("filename"), charset) not in _visible:
             continue
         for item in file.get("symbols", []):
-            name = item["name"]
+            name = _text_candidates(item["name"], charset)[0]
             if name not in names:
                 gdb.Breakpoint(function=name, internal=True)
                 names.add(name)
-
 
 def observer_init(options):
     global _opts, _visible, _visible_paths, _source_map
@@ -89,14 +149,13 @@ def observer_init(options):
 
 def _location(frame):
     sal = frame.find_sal()
-    raw = sal.symtab.fullname() if sal.symtab else ""
-    path = _path(raw)
+    path, raw = _symtab_path(sal.symtab)
     return dict(file=path if path in _visible else "", reported_file=raw,
                 line=sal.line, function=frame.name() or "")
 
 
 def _decl(symbol):
-    return (dict(file=_path(symbol.symtab.fullname()), line=symbol.line)
+    return (dict(file=_symtab_path(symbol.symtab)[0], line=symbol.line)
             if symbol.symtab and symbol.line > 0 else None)
 
 
