@@ -243,7 +243,7 @@
 </aside>{/if}
 </div>
 <Timeline {step} {total} {events} focus={selected?columnLabel(selected):""} onGo={go}/>
-<dialog class="ui-dialog" bind:this={dialog}>
+<dialog class="ui-dialog observation-dialog" bind:this={dialog}>
   <div class="dialog-head"><strong>{dialogMode==="source"?"冻结源码":"输入输出"}</strong><span class="spacer"></span><button class="ui-button ui-icon-button" onclick={()=>dialog.close()} aria-label="关闭"><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-x"/></svg></button></div>
   <div class="dialog-body">
     {#if dialogMode==="source"}
@@ -296,7 +296,7 @@
   .data-main{min-width:0}
   .detail-pane{flex:0 0 clamp(260px,36%,440px);min-width:0;overflow:auto;border-left:1px solid var(--line);padding:12px 10px;background:var(--panel)}
   @media(max-width:620px){.detail-pane{flex-basis:44%;min-width:180px;padding:8px}}
-  .data-group{margin-bottom:13px}h2{font-size:12px;margin:0 0 6px;color:var(--muted);font-weight:500}
+  .data-group{margin-bottom:13px}.data-group h2,.dialog-body h2{font-size:12px;margin:0 0 6px;color:var(--muted);font-weight:500}
   .scalars,.compounds{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px}
   .module-slot{width:min(100%,var(--ideal));max-width:100%;min-width:0}
   .scalars .module-slot{width:max-content;min-width:min(100%,var(--ideal));max-width:100%}
@@ -321,7 +321,7 @@
   .run-card p{color:var(--muted);margin:0}
   .spinner{width:22px;height:22px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
-  dialog.ui-dialog{padding:0;width:min(760px,90vw);max-height:85vh}
+  dialog.observation-dialog{padding:0;width:min(760px,90vw);max-height:85vh}
   
   .dialog-head{display:flex;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
   .dialog-body{padding:12px;max-height:70vh;overflow:auto}
@@ -329,5 +329,5 @@
   .outputs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .output-table{border-collapse:collapse;width:100%;font:12px var(--mono);table-layout:fixed}.output-table th:first-child{width:40px}.output-table td,.output-table th{border:1px solid var(--line);padding:5px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere}.bad-row td{background:var(--soft);color:var(--accent)}
   @media(max-width:620px){.context{grid-template-columns:minmax(0,1fr) minmax(140px,.65fr);gap:6px}.sample{padding-left:6px}}
-  pre{background:var(--bg);padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .dialog-body pre{background:var(--bg);padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
