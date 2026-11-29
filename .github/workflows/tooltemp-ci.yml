@@ -48,5 +48,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
+      - name: Test GDB host encoding boundary
+        run: python3 internal/engine/gdb_capture_test.py
       - run: go test -mod=readonly ./internal/... ./cmd/...
       - run: go vet -mod=readonly ./internal/... ./cmd/...
