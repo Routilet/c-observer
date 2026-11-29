@@ -342,8 +342,10 @@ jobs:
           test "${#files[@]}" = 1
           npm install --prefix "$RUNNER_TEMP/native-install" --no-save --ignore-scripts --no-audit --no-fund "${files[0]}"
           node scripts/check-installed-gui.mjs "$RUNNER_TEMP/native-install/node_modules/@routilet/c-observer" "$VERSION" "$MODE"
+  frontend-layout:
+    uses: ./.github/workflows/frontend-layout.yml
   publish:
-    needs: [plan, pack, native-install]
+    needs: [plan, pack, native-install, frontend-layout]
     if: github.ref == 'refs/heads/main' && needs.plan.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
