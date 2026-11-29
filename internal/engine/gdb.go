@@ -43,9 +43,10 @@ type gdbMI struct {
 	releaseProcess func() error
 }
 
-func startMI(path, dir string) (*gdbMI, error) {
+func startMI(path, dir string, temp ...string) (*gdbMI, error) {
 	cmd := exec.Command(path, "-nx", "-q", "--interpreter=mi2")
 	cmd.Dir = dir
+	if len(temp)>0 { cmd.Env=compilerTempEnv(nil,temp[0]) }
 	stderr := &cappedBuffer{limit: 8192}
 	cmd.Stderr = stderr
 	cmd.WaitDelay = cleanupTimeout / 2
@@ -222,7 +223,7 @@ func (c *capture) observeGDB(debugger, exe, input, temp, source string) error {
 	if err := os.WriteFile(script, gdbCapture, 0600); err != nil {
 		return err
 	}
-	m, err := startMI(debugger, c.dir)
+	m, err := startMI(debugger, c.dir, temp)
 	if err != nil {
 		return err
 	}

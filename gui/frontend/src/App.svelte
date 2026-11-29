@@ -21,6 +21,10 @@
   let cancelling=$state(false);
   let saving=$state(false);
   let notice=$state("");
+  let appVersion=$state("dev");
+  let about:HTMLDialogElement;
+  async function showAbout(){about.showModal();if(native)try{appVersion=await call<string>("Version")}catch(e){failure(e)}}
+  async function openProject(){if(native)try{await call("OpenProject")}catch(e){failure(e)}else window.open("https://github.com/Routilet/c-observer","_blank","noopener");}
   let previousScreen:"setup"|"replay"="setup";
   function failure(e:unknown){error=e instanceof Error?e.message:String(e);}
   function applyRecord(text:string,isLive:boolean){
@@ -138,7 +142,7 @@
     rawOutput=false;dialogMode=mode;sourcePath=currentSource?.path??doc.run.session.sources[0]?.path??"";dialog.showModal();
   }
   function keys(e:KeyboardEvent){
-    if(screen!=="replay"||dialog?.open||e.metaKey||e.ctrlKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes((e.target as HTMLElement)?.tagName))return;
+    if(screen!=="replay"||dialog?.open||about?.open||e.metaKey||e.ctrlKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes((e.target as HTMLElement)?.tagName))return;
     if(e.key==="Escape"){selected=null;return;}
     const n=navigationTarget(e.key,e.shiftKey,step,total,events);
     if(n!==undefined){e.preventDefault();go(n);}
@@ -167,7 +171,9 @@
   <span class="spacer"></span>
   {#if screen==="replay"}{#if doc.synthetic}<small>合成记录</small>{:else if !live}<small>离线记录</small>{/if}{/if}
 
+  <button class="ui-button" onclick={showAbout} title="关于 C Observer">关于</button>
 </header>
+<dialog class="ui-dialog" bind:this={about}><div style="text-align:center"><img src={brand} width="64" height="64" alt=""/><h2>C Observer</h2><p>版本 {appVersion} · MIT</p><p>作者 Annouimo · Routilet</p><p>减少重复工作，专注编程本身。</p><button class="ui-button" onclick={openProject}>GitHub 开源仓库 / 反馈</button><p><small>github.com/Routilet/c-observer</small></p><button class="ui-button" onclick={()=>about.close()}>关闭</button></div></dialog>
 {#if error}<div class="error" role="alert">{error}</div>{/if}
 {#if notice}<div class="notice" role="status">{notice}</div>{/if}
 {#if screen==="starting"}

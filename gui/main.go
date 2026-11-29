@@ -6,6 +6,7 @@ import (
  "flag"
  "fmt"
  "os"
+ "os/exec"
  "path/filepath"
  "runtime"
  "strings"
@@ -34,6 +35,12 @@ type Desktop struct {
  initial startup
  base observer.LaunchConfig
  sessionConfig *observer.LaunchConfig
+}
+func(d *Desktop) Version() string{return version}
+func(d *Desktop) OpenProject() error{
+ const url="https://github.com/Routilet/c-observer"
+ if runtime.GOOS=="windows"{return exec.Command("rundll32.exe","url.dll,FileProtocolHandler",url).Start()}
+ return exec.Command("open",url).Start()
 }
 func(d *Desktop) Initial() (string,error){b,e:=json.Marshal(d.initial);return string(b),e}
 func(d *Desktop) ChooseSource()(string,error){
