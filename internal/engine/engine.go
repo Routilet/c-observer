@@ -119,7 +119,7 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 		finishError(err)
 		return
 	}
-	temp, err := tooltemp.Mkdir("c-observer-")
+	temp, err := tooltemp.MkdirForCompiler(ctx,"c-observer-",compiler,dir,"c",nil)
 	if err != nil {
 		finishError(err)
 		return
@@ -143,9 +143,12 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 	}
 	compileSource := source
 	if useGDB && runtime.GOOS == "windows" {
-		if relative, err := filepath.Rel(dir, source); err == nil {
-			compileSource = relative
-		}
+        // Prefer an ASCII absolute source argument when the frozen session is
+        // in a compatible directory. Keep relative arguments for ordinary
+        // source files in their original working directory.
+        if strings.IndexFunc(source,func(r rune)bool{return r>127})>=0 {
+            if relative, err := filepath.Rel(dir, source); err == nil {compileSource=relative}
+        }
 	}
 
 	compileArgs, libraries := separateLibraries(compilerArgs)
