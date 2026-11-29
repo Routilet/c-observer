@@ -15,8 +15,10 @@
   let appVersion=$state("");
   let aboutDialog:HTMLDialogElement;
   let aboutError=$state("");
-  async function openSettings(){aboutError="";aboutDialog.showModal();if(native){try{appVersion=await call<string>("Version")}catch(e){aboutError=String(e)}}}
-  async function openProject(issues:boolean){try{await call("OpenProjectLink",issues)}catch(e){aboutError=String(e)}}
+  let aboutFeedback=$state("");let aboutCopying=$state(false);
+  async function openSettings(){aboutError="";aboutFeedback="";aboutDialog.showModal();if(native){try{appVersion=await call<string>("Version")}catch(e){aboutError=String(e)}}}
+  async function openProject(issues:boolean){aboutError="";try{await call("OpenProjectLink",issues)}catch(e){aboutError=String(e)}}
+  async function copyAbout(){aboutCopying=true;aboutError="";aboutFeedback="正在读取诊断信息…";try{await call("CopyAboutDiagnostics");aboutFeedback="已复制诊断信息（不含个人路径和账号）"}catch{aboutFeedback="";aboutError="复制诊断信息失败，请重试。"}finally{aboutCopying=false}}
   let live=$state(false);
   let sessionMode=$state(false);
   let source=$state("");
@@ -171,7 +173,7 @@
   {/if}
   <span class="spacer"></span>
   {#if screen==="replay"}{#if doc.synthetic}<small>合成记录</small>{:else if !live}<small>离线记录</small>{/if}{/if}
-  <button class="ui-button ui-icon-button" aria-label="设置" title="设置" onclick={openSettings}><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-settings"/></svg></button>
+  <button class="ui-button ui-icon-button" aria-label="关于 Observer" title="关于 Observer" onclick={openSettings}><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-settings"/></svg></button>
 </header>
 {#if error}<div class="error" role="alert">{error}</div>{/if}
 {#if notice}<div class="notice" role="status">{notice}</div>{/if}
@@ -264,15 +266,9 @@
   </div>
 </dialog>
 {/if}
-<dialog class="ui-dialog settings-about" bind:this={aboutDialog} aria-label="设置">
- <div class="dialog-head"><h2>设置</h2><span class="spacer"></span><button class="ui-button ui-icon-button" onclick={()=>aboutDialog.close()} aria-label="关闭"><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-x"/></svg></button></div>
- <section class="about-panel"><h3>关于 Observer</h3><div class="about-brand"><img src={brand} width="42" height="42" alt=""/><div><h3>Observer</h3><p>{native?(appVersion?"版本 "+appVersion:"正在读取版本"):"浏览器预览（非原生应用）"}</p></div></div>
- <dl><dt>作者</dt><dd>Annouimo</dd><dt>所属项目</dt><dd>Routilet</dd><dt>开源协议</dt><dd>MIT</dd></dl>
- <p>看清程序运行中的数据变化。</p><div class="about-actions"><button class="ui-button" disabled={!native} onclick={()=>openProject(false)}>GitHub 开源仓库</button><button class="ui-button" disabled={!native} onclick={()=>openProject(true)}>反馈问题</button></div>
- {#if aboutError}<p role="alert" class="error">{aboutError}</p>{/if}</section>
-</dialog>
+<dialog class="ui-dialog ui-about-dialog" bind:this={aboutDialog} aria-label="关于 Observer"><section class="ui-about"><div class="ui-about-head"><h2>关于</h2><button class="ui-button ui-icon-button" onclick={()=>aboutDialog.close()} aria-label="关闭关于"><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-x"/></svg></button></div><div class="ui-about-identity"><img src={brand} alt=""/><h2 class="ui-about-name">Observer</h2><p class="ui-about-version">{native?(appVersion||"正在读取版本"):"浏览器预览（非原生应用）"}{#if native&&appVersion.includes("-")}<span class="ui-tag">测试版</span>{/if}</p><p class="ui-about-description">直观呈现程序运行过程中的数据与状态变化，帮助学习者理解程序如何运行，而不只是判断结果是否正确。</p><p class="ui-about-author">Routilet · 由 Annouimo 开发</p></div><div class="ui-about-links"><button class="ui-button ui-about-link" disabled={!native} onclick={()=>openProject(false)}><span>源代码</span><span class="ui-about-link-meta">GitHub <svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-external-link"/></svg></span></button><button class="ui-button ui-about-link" disabled={!native} onclick={()=>openProject(true)}><span>问题反馈</span><span class="ui-about-link-meta">Issues <svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-external-link"/></svg></span></button><details class="ui-about-license"><summary>开源许可 · MIT</summary><pre>{"MIT License\n\nCopyright (c) 2026 C Observer contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."}</pre></details></div><div class="ui-about-footer"><span>© 2026 Annouimo</span><button class="ui-button" disabled={!native||aboutCopying} onclick={copyAbout}>复制诊断信息</button></div>{#if aboutError}<p role="alert" class="ui-about-feedback" data-error="true">{aboutError}</p>{:else if aboutFeedback}<p role="status" class="ui-about-feedback">{aboutFeedback}</p>{/if}</section></dialog>
 <style>
-  .about-panel{border-top:1px solid var(--ui-line);padding-top:10px}.about-brand{display:flex;align-items:center;gap:12px;margin:10px 0}.about-brand h3,.about-brand p{margin:0}.about-panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px}.about-panel dt{color:var(--ui-muted)}.about-panel dd{margin:0}.settings-about{width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}.about-actions{display:flex;gap:8px;flex-wrap:wrap}
+
 
   :global(body){--bg:var(--ui-canvas);--panel:var(--ui-surface);--text:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);--accent:var(--ui-accent);--soft:var(--ui-selected);--hover:var(--ui-hover);--mono:var(--ui-mono);color:var(--text);background:var(--bg)}
   :global(#app){height:100vh;display:flex;flex-direction:column;min-height:0}
