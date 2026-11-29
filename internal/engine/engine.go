@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/Routilet/c-observer/internal/observer"
+	"github.com/Routilet/c-observer/internal/tooltemp"
 )
 
 const cleanupTimeout = 2 * time.Second
@@ -118,7 +119,7 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 		finishError(err)
 		return
 	}
-	temp, err := os.MkdirTemp("", "c-observer-")
+	temp, err := tooltemp.MkdirForCompiler(ctx,"c-observer-",compiler,dir,"c",nil)
 	if err != nil {
 		finishError(err)
 		return
@@ -132,24 +133,7 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 	exeName := "program"
 	if useGDB && runtime.GOOS == "windows" {
 		exeName += ".exe"
-		// GCC's child tools can misinterpret a non-ASCII temporary directory.
-		if strings.IndexFunc(temp, func(r rune) bool { return r > 127 }) >= 0 {
-			root := filepath.Join(os.Getenv("LOCALAPPDATA"), "Temp")
-			if !filepath.IsAbs(root) || strings.IndexFunc(root, func(r rune) bool { return r > 127 }) >= 0 {
-				finishError(errors.New("this Windows GCC needs an ASCII TEMP path for compiler artifacts"))
-				return
-			}
-			buildTemp, err = os.MkdirTemp(root, "c-observer-build-")
-			if err != nil {
-				finishError(fmt.Errorf("create ASCII GCC temporary directory: %w", err))
-				return
-			}
-			defer func() {
-				if err := os.RemoveAll(buildTemp); err != nil {
-					result.CleanupError = strings.TrimSpace(result.CleanupError + " " + err.Error())
-				}
-			}()
-		}
+
 	}
 	exe := filepath.Join(buildTemp, exeName)
 	compilerArgs, err := compilerSDKArgs(ctx, runtime.GOOS, config.CompilerArgs)
@@ -159,9 +143,12 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 	}
 	compileSource := source
 	if useGDB && runtime.GOOS == "windows" {
-		if relative, err := filepath.Rel(dir, source); err == nil {
-			compileSource = relative
-		}
+        // Prefer an ASCII absolute source argument when the frozen session is
+        // in a compatible directory. Keep relative arguments for ordinary
+        // source files in their original working directory.
+        if strings.IndexFunc(source,func(r rune)bool{return r>127})>=0 {
+            if relative, err := filepath.Rel(dir, source); err == nil {compileSource=relative}
+        }
 	}
 
 	compileArgs, libraries := separateLibraries(compilerArgs)
@@ -169,9 +156,7 @@ func runEngine(ctx context.Context, config observer.LaunchConfig, useGDB bool) (
 	args = append(append(args, libraries...), "-o", exe)
 	build := exec.CommandContext(ctx, compiler, args...)
 	build.Dir = dir
-	if buildTemp != temp {
-		build.Env = append(os.Environ(), "TMP="+buildTemp, "TEMP="+buildTemp)
-	}
+	build.Env = tooltemp.Env(nil, buildTemp)
 	build.Cancel = func() error { return killProcessGroup(build) }
 	build.WaitDelay = cleanupTimeout
 	var diagnostics cappedBuffer

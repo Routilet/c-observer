@@ -12,6 +12,11 @@
   let doc=$state(parseDocument(example));
   let screen=$state<"starting"|"setup"|"running"|"replay">("starting");
   let native=$state(false);
+  let appVersion=$state("");
+  let aboutDialog:HTMLDialogElement;
+  let aboutError=$state("");
+  async function openSettings(){aboutError="";aboutDialog.showModal();if(native){try{appVersion=await call<string>("Version")}catch(e){aboutError=String(e)}}}
+  async function openProject(issues:boolean){try{await call("OpenProjectLink",issues)}catch(e){aboutError=String(e)}}
   let live=$state(false);
   let sessionMode=$state(false);
   let source=$state("");
@@ -138,7 +143,7 @@
     rawOutput=false;dialogMode=mode;sourcePath=currentSource?.path??doc.run.session.sources[0]?.path??"";dialog.showModal();
   }
   function keys(e:KeyboardEvent){
-    if(screen!=="replay"||dialog?.open||e.metaKey||e.ctrlKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes((e.target as HTMLElement)?.tagName))return;
+    if(screen!=="replay"||dialog?.open||aboutDialog?.open||e.metaKey||e.ctrlKey||e.altKey||["INPUT","SELECT","TEXTAREA"].includes((e.target as HTMLElement)?.tagName))return;
     if(e.key==="Escape"){selected=null;return;}
     const n=navigationTarget(e.key,e.shiftKey,step,total,events);
     if(n!==undefined){e.preventDefault();go(n);}
@@ -166,7 +171,7 @@
   {/if}
   <span class="spacer"></span>
   {#if screen==="replay"}{#if doc.synthetic}<small>合成记录</small>{:else if !live}<small>离线记录</small>{/if}{/if}
-
+  <button class="ui-button ui-icon-button" aria-label="设置" title="设置" onclick={openSettings}><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-settings"/></svg></button>
 </header>
 {#if error}<div class="error" role="alert">{error}</div>{/if}
 {#if notice}<div class="notice" role="status">{notice}</div>{/if}
@@ -259,7 +264,16 @@
   </div>
 </dialog>
 {/if}
+<dialog class="ui-dialog settings-about" bind:this={aboutDialog} aria-label="设置">
+ <div class="dialog-head"><h2>设置</h2><span class="spacer"></span><button class="ui-button ui-icon-button" onclick={()=>aboutDialog.close()} aria-label="关闭"><svg class="ui-icon" aria-hidden="true"><use href="#routilet-icon-x"/></svg></button></div>
+ <section class="about-panel"><h3>关于 Observer</h3><div class="about-brand"><img src={brand} width="42" height="42" alt=""/><div><h3>Observer</h3><p>{native?(appVersion?"版本 "+appVersion:"正在读取版本"):"浏览器预览（非原生应用）"}</p></div></div>
+ <dl><dt>作者</dt><dd>Annouimo</dd><dt>所属项目</dt><dd>Routilet</dd><dt>开源协议</dt><dd>MIT</dd></dl>
+ <p>看清程序运行中的数据变化。</p><div class="about-actions"><button class="ui-button" disabled={!native} onclick={()=>openProject(false)}>GitHub 开源仓库</button><button class="ui-button" disabled={!native} onclick={()=>openProject(true)}>反馈问题</button></div>
+ {#if aboutError}<p role="alert" class="error">{aboutError}</p>{/if}</section>
+</dialog>
 <style>
+  .about-panel{border-top:1px solid var(--ui-line);padding-top:10px}.about-brand{display:flex;align-items:center;gap:12px;margin:10px 0}.about-brand h3,.about-brand p{margin:0}.about-panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px}.about-panel dt{color:var(--ui-muted)}.about-panel dd{margin:0}.settings-about{width:min(380px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto}.about-actions{display:flex;gap:8px;flex-wrap:wrap}
+
   :global(body){--bg:var(--ui-canvas);--panel:var(--ui-surface);--text:var(--ui-text);--muted:var(--ui-muted);--line:var(--ui-line);--accent:var(--ui-accent);--soft:var(--ui-selected);--hover:var(--ui-hover);--mono:var(--ui-mono);color:var(--text);background:var(--bg)}
   :global(#app){height:100vh;display:flex;flex-direction:column;min-height:0}
   header,.context{flex:none;background:var(--panel)}

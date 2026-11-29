@@ -5,7 +5,7 @@ on:
     paths: ['VERSION', 'PREVIEW_VERSION']
   pull_request:
     branches: [main]
-    paths: ['gui/**', 'assets/icons/**', 'scripts/**', 'PREVIEW_VERSION', '.github/workflows/publish-npm.yml']
+    paths: ['gui/**', 'internal/**', 'go.mod', 'go.sum', 'assets/icons/**', 'scripts/**', 'PREVIEW_VERSION', '.github/workflows/publish-npm.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -215,7 +215,7 @@ jobs:
           gcc --version
           gdb --version
           gdb -nx -batch -ex 'python import sys; print(sys.version)'
-          go test -mod=readonly -count=1 -v ./internal/app ./internal/engine
+          go test -mod=readonly -count=1 -v ./internal/app ./internal/engine ./internal/tooltemp
       - name: Generate native application icons
         shell: bash
         run: |
