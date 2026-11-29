@@ -16,6 +16,7 @@ import (
  "github.com/Routilet/c-observer/internal/observer"
  "github.com/Routilet/c-observer/internal/record"
  "github.com/Routilet/c-observer/internal/session"
+ "github.com/Routilet/c-observer/internal/tooltemp"
  "github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -109,4 +110,13 @@ func(d *Desktop) OpenProjectLink(issues bool) error {
  if err:=cmd.Start();err!=nil{return err}
  go func(){_ = cmd.Wait()}()
  return nil
+}
+
+func(d *Desktop) CopyAboutDiagnostics()error{
+ cfg:=d.base;if d.sessionConfig!=nil{cfg=*d.sessionConfig}
+ be,e:=backend.ChooseBackend(runtime.GOOS,cfg.Backend,cfg.Compiler,cfg.Debugger,backend.HasTool)
+ cc,dbg:=cfg.Compiler,cfg.Debugger
+ if e==nil&&be=="gdb"{if cc==""{cc="gcc"};if dbg==""{if p,e:=exec.LookPath(cc);e==nil&&runtime.GOOS=="windows"{candidate:=filepath.Join(filepath.Dir(p),"gdb.exe");if backend.HasTool(candidate){dbg=candidate}};if dbg==""{dbg="gdb"}}}else if e==nil&&be=="lldb"{if cc==""{cc="clang"};if dbg==""{dbg="lldb-dap"}}else{be="不可用"}
+ summary:=tooltemp.AboutSummary("Observer",version)+"\n后端: "+be+"\nC 编译器: "+tooltemp.ToolVersion(cc)+"\n调试器: "+tooltemp.ToolVersion(dbg)
+ if !d.native.Clipboard.SetText(summary){return fmt.Errorf("无法写入系统剪贴板")};return nil
 }

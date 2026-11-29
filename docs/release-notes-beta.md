@@ -1,10 +1,9 @@
-# C Observer 0.3.1-beta.2
+# C Observer 0.3.1-beta.3
 
-仅供 next 通道测试；稳定版 latest 仍为 0.3.0。
+仅发布 npm next；稳定版 latest 仍为 0.3.0。
 
-- 修复 Windows GDB 内嵌 Python 读取混合 UTF-8/GBK 调试元数据时的 UnicodeDecodeError，保留完整路径匹配及函数断点，读取后恢复原 host-charset。
-- 增加 Python 异常堆栈，便于实机诊断。
-- 强制 GBK host-charset 的真实 Windows GDB UTF-8 DWARF 回归测试已通过。
-- 继承 beta.1 的共享临时目录与关于信息。
+- 采用 Routilet UI 0.4.0，统一独立关于面板、运行版本、离线许可、反馈及隐私友好的诊断复制。
+- 完整继承 beta.2 的 GBK/UTF-8 调试信息兼容修复和 Python 异常堆栈输出，不调整调试采集逻辑。
+- 继承 beta.1 的共享临时目录兼容策略。
 
-仍需中文用户名、英文源码路径及课程实际 GCC/GDB 环境验收；未修改 Windows 系统编码或目标程序字符集。
+强制 GBK 的真实 GDB 回归此前已通过；中文 Windows 用户名、英文源码路径与课程实际 GCC/GDB 仍需实机验收。
