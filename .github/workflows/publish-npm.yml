@@ -5,7 +5,7 @@ on:
     paths: ['VERSION', 'PREVIEW_VERSION']
   pull_request:
     branches: [main]
-    paths: ['gui/**', 'assets/icons/**', 'scripts/**', 'PREVIEW_VERSION', '.github/workflows/publish-npm.yml']
+    paths: ['gui/**', 'internal/**', 'go.mod', 'go.sum', 'assets/icons/**', 'scripts/**', 'PREVIEW_VERSION', '.github/workflows/publish-npm.yml']
   workflow_dispatch:
     inputs:
       mode:
