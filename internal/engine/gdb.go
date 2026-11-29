@@ -270,7 +270,7 @@ func (c *capture) observeGDB(debugger, exe, input, temp, source string) error {
 		lines[origin.line] = true
 	}
 	init := "python exec(compile(open(" + strconv.QuoteToASCII(script) + ", encoding='utf-8').read(), " + strconv.QuoteToASCII(script) + ", 'exec')); observer_init(__import__('base64').b64decode(" + strconv.Quote(base64.StdEncoding.EncodeToString([]byte(quotedJSON(opts)))) + ").decode('utf-8'))"
-	settings := []string{"-gdb-set confirm off", "-gdb-set mi-async on", "-gdb-set backtrace past-main on", "-gdb-set auto-load off", "-gdb-set print elements 16"}
+	settings := []string{"-gdb-set confirm off", "-gdb-set mi-async on", "-gdb-set backtrace past-main on", "-gdb-set auto-load off", "-gdb-set print elements 16", "-gdb-set python print-stack full"}
 	if runtime.GOOS == "linux" {
 		settings = append(settings, "-gdb-set disable-randomization off", "-gdb-set debuginfod enabled off")
 	}
