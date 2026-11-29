@@ -6,6 +6,7 @@ import (
  "flag"
  "fmt"
  "os"
+ "os/exec"
  "path/filepath"
  "runtime"
  "strings"
@@ -98,3 +99,14 @@ func run() error {
  return native.Run()
 }
 func main(){if e:=run();e!=nil{fmt.Fprintln(os.Stderr,"C Observer:",e);os.Exit(1)}}
+
+func(d *Desktop) Version() string{return version}
+func(d *Desktop) OpenProjectLink(issues bool) error {
+ link:="https://github.com/Routilet/c-observer"
+ if issues {link+="/issues"}
+ var cmd *exec.Cmd
+ switch runtime.GOOS {case "windows":cmd=exec.Command("rundll32.exe","url.dll,FileProtocolHandler",link);case "darwin":cmd=exec.Command("/usr/bin/open",link);default:cmd=exec.Command("xdg-open",link)}
+ if err:=cmd.Start();err!=nil{return err}
+ go func(){_ = cmd.Wait()}()
+ return nil
+}
